@@ -1,27 +1,29 @@
 # BR Utils for Go
 
-Brazilian document utilities (CPF and CNPJ) for Go, available as a Go module directly from GitHub.
+Brazilian document utilities (CPF and CNPJ) for Go, published as independent Go modules under the `go.lacus.solutions` vanity import path.
 
 > **Status:** early pre-release scaffold (`0.0.1`). Every package currently exports a placeholder `HelloWorld()` function while the architecture and public APIs are defined.
 
 ## Packages
 
-| Package | Go identifier | Description |
-| ------- | ------------- | ----------- |
-| `br-utils-commons` | `brutilscommons` | Reusable utilities shared by the BR Utils packages |
-| `cpf-dv` | `cpfdv` | Utility to calculate check digits on CPF (Brazilian Individual Taxpayer ID) |
-| `cpf-fmt` | `cpffmt` | Utility to format CPF (Brazilian Individual Taxpayer ID) |
-| `cpf-gen` | `cpfgen` | Utility to generate valid CPF (Brazilian Individual Taxpayer ID) |
-| `cpf-val` | `cpfval` | Utility to validate CPF (Brazilian Individual Taxpayer ID) |
-| `cpf-utils` | `cpfutils` | Utilities to deal with CPF (Brazilian Individual Taxpayer ID) |
-| `cnpj-dv` | `cnpjdv` | Utility to calculate check digits on CNPJ (Brazilian Business Tax ID) |
-| `cnpj-fmt` | `cnpjfmt` | Utility to format CNPJ (Brazilian Business Tax ID) |
-| `cnpj-gen` | `cnpjgen` | Utility to generate valid CNPJ (Brazilian Business Tax ID) |
-| `cnpj-val` | `cnpjval` | Utility to validate CNPJ (Brazilian Business Tax ID) |
-| `cnpj-utils` | `cnpjutils` | Utilities to deal with CNPJ (Brazilian Business Tax ID) |
-| `br-utils` | `brutils` | Utilities to deal with Brazilian documents (CPF and CNPJ) |
+| Package | Go identifier | Module path | Description |
+| ------- | ------------- | ----------- | ----------- |
+| `br-utils-commons` | `brutilscommons` | `go.lacus.solutions/br-utils-commons` | Reusable utilities shared by the BR Utils packages |
+| `cpf-dv` | `cpfdv` | `go.lacus.solutions/cpf-dv` | Utility to calculate check digits on CPF (Brazilian Individual Taxpayer ID) |
+| `cpf-fmt` | `cpffmt` | `go.lacus.solutions/cpf-fmt` | Utility to format CPF (Brazilian Individual Taxpayer ID) |
+| `cpf-gen` | `cpfgen` | `go.lacus.solutions/cpf-gen` | Utility to generate valid CPF (Brazilian Individual Taxpayer ID) |
+| `cpf-val` | `cpfval` | `go.lacus.solutions/cpf-val` | Utility to validate CPF (Brazilian Individual Taxpayer ID) |
+| `cpf-utils` | `cpfutils` | `go.lacus.solutions/cpf-utils` | Utilities to deal with CPF (Brazilian Individual Taxpayer ID) |
+| `cnpj-dv` | `cnpjdv` | `go.lacus.solutions/cnpj-dv` | Utility to calculate check digits on CNPJ (Brazilian Business Tax ID) |
+| `cnpj-fmt` | `cnpjfmt` | `go.lacus.solutions/cnpj-fmt` | Utility to format CNPJ (Brazilian Business Tax ID) |
+| `cnpj-gen` | `cnpjgen` | `go.lacus.solutions/cnpj-gen` | Utility to generate valid CNPJ (Brazilian Business Tax ID) |
+| `cnpj-val` | `cnpjval` | `go.lacus.solutions/cnpj-val` | Utility to validate CNPJ (Brazilian Business Tax ID) |
+| `cnpj-utils` | `cnpjutils` | `go.lacus.solutions/cnpj-utils` | Utilities to deal with CNPJ (Brazilian Business Tax ID) |
+| `br-utils` | `brutils` | `go.lacus.solutions/br-utils` | Utilities to deal with Brazilian documents (CPF and CNPJ) |
 
-All packages share the `0.0.1` pre-release version and live under `packages/<package>/` in a single Go module, `github.com/LacusSolutions/br-utils-go`. Directory names keep the hyphenated package names, and Go package identifiers drop the hyphens: `packages/cnpj-dv` declares `package cnpjdv`.
+Each package is its own Go module in a top-level directory named after the module path suffix (`cnpj-dv/` is `module go.lacus.solutions/cnpj-dv`). Directory names keep the hyphenated package names, and Go package identifiers drop the hyphens: `cnpj-dv/` declares `package cnpjdv`. All modules start at the `0.0.1` pre-release version and are versioned and released independently.
+
+The `go.lacus.solutions` domain serves the Go `go-import` meta tag that points this import path to the `LacusSolutions/br-utils-go` repository. Go resolves `go.lacus.solutions/<package>` to the matching top-level directory and tag `<package>/v<version>`.
 
 Dependency direction follows the other BR Utils repositories:
 
@@ -35,7 +37,7 @@ br-utils-commons → {cpf,cnpj}-dv, {cpf,cnpj}-fmt
 ## Usage
 
 ```bash
-go get github.com/LacusSolutions/br-utils-go/packages/cnpj-dv@v0.0.1
+go get go.lacus.solutions/cnpj-dv@v0.0.1
 ```
 
 ```go
@@ -44,7 +46,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/LacusSolutions/br-utils-go/packages/cnpj-dv"
+	"go.lacus.solutions/cnpj-dv"
 )
 
 func main() {
@@ -54,28 +56,28 @@ func main() {
 
 ## Development
 
-The monorepo uses the standard Go toolchain with Go 1.26 as the minimum supported version. The module definition lives in the root `go.mod`; the shared version string lives in `internal/version/version.go`; each package lives under `packages/<package>/` with its tests in the same directory.
+The monorepo targets Go 1.26 as the minimum supported version. Each top-level directory is an independent Go module with its own `go.mod` and `Version` constant. The root `go.work` file lists every module so commands run against the local checkout. Directory names keep the hyphens, while Go identifiers cannot, so `cnpj-dv/` is imported as `cnpjdv`.
 
 ```bash
-go test ./...                       # run all tests
-go test -race ./...                 # run all tests with the race detector
-go test ./packages/cnpj-dv          # run one package
-go vet ./...                        # run the standard linter
-go build ./...                      # compile all packages
+go test go.lacus.solutions/...      # run all tests in the workspace
+go test -race go.lacus.solutions/... # run all tests with the race detector
+cd cnpj-dv && go test ./...         # run one module
+go vet go.lacus.solutions/...       # run the standard linter
+go build go.lacus.solutions/...     # compile all modules
 gofmt -l .                          # list files that need formatting
 ```
 
-The `packages` directory mirrors the other language repositories. Directory names keep the hyphens, while Go identifiers cannot, so `packages/cpf-dv` is imported as `cpfdv`. Functions and constants are documented with standard Go doc comments, and `go doc github.com/LacusSolutions/br-utils-go/packages/cnpj-dv` renders them. Do not add per-package copies of shared configuration.
+Functions and constants are documented with standard Go doc comments, and `go doc go.lacus.solutions/cnpj-dv` renders them. When a package imports another module from this repository, add its `require` line (`go get go.lacus.solutions/<upstream>@v<version>`) to that package's `go.mod`; upstream modules must never import downstream ones. Do not add per-package copies of shared tooling configuration.
 
-The CI workflow runs `gofmt`, `go mod tidy` verification, `go vet`, `go build`, and `go test -race` against the minimum supported Go version and the latest stable release.
+The CI workflow runs `gofmt`, `go mod tidy` verification per module, `go vet`, `go build`, and `go test -race` against the minimum supported Go version and the latest stable release.
 
 ## Releasing
 
-Go modules are distributed directly from GitHub, so there is no registry publish step. Once a `v<version>` tag exists, `go get github.com/LacusSolutions/br-utils-go/packages/cnpj-dv@v<version>` resolves that revision.
+Each package is tagged and released on its own. Tags follow `<package>/v<version>`, for example `cnpj-dv/v0.0.1`, so consumers can upgrade one package without touching the others.
 
-Releases run manually through the `Release` GitHub Actions workflow (`.github/workflows/release.yml`). It reads the version from `internal/version/version.go`, refuses to continue if the matching tag already exists, runs the checks, and creates the GitHub Release with its tag. Versions starting with `0.` or containing a suffix such as `-rc.1` are marked as pre-releases. The workflow uses the default `GITHUB_TOKEN` and needs no extra repository secrets.
+Releases run manually through the `Release` GitHub Actions workflow (`.github/workflows/release.yml`). It reads the selected package's `Version` constant, verifies the module path and checks that `<package>/v<version>` does not already exist, runs the workspace checks, and creates the GitHub Release with its tag. Versions starting with `0.` or containing a suffix such as `-rc.1` are marked as pre-releases. The workflow uses the default `GITHUB_TOKEN` and needs no extra repository secrets.
 
-To release a new version, update `Version` in `internal/version/version.go`, commit the bump, and dispatch the workflow from `main`.
+To release a package, update its `Version` constant, commit the bump, push to `main`, and dispatch the workflow with the package selected. When packages start depending on each other, release upstream modules first so downstream `go.mod` requirements resolve against published tags.
 
 ## License
 
