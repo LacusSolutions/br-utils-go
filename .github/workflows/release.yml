@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  workflow_dispatch: # Allow manual dispatch
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Verify, Tag, and Create GitHub Release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Validate version and tag
+        id: version
+        run: |
+          set -euo pipefail
+
+          VERSION="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' internal/version/version.go)"
+
+          if [[ -z "$VERSION" ]]; then
+            echo "❌ Refusing to release an empty version"
+            exit 1
+          fi
+
+          TAG="v$VERSION"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "❌ Tag '$TAG' already exists"
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "📦 Preparing release '$TAG'"
+
+      - name: Run checks
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$(gofmt -l .)" ]]; then
+            echo "❌ Unformatted Go files found"
+            exit 1
+          fi
+
+          go vet ./...
+          go test -race ./...
+          go build ./...
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          args=(--title "$TAG" --target "$GITHUB_SHA" --generate-notes)
+
+          if [[ "$VERSION" == 0.* || "$VERSION" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+
+          gh release create "$TAG" "${args[@]}"
