@@ -47,19 +47,21 @@ jobs:
         run: |
           set -euo pipefail
 
-          go mod tidy
+          for mod in */go.mod; do
+            (cd "$(dirname "$mod")" && go mod tidy)
+          done
 
-          if [[ -n "$(git status --porcelain -- go.mod go.sum)" ]]; then
-            echo "❌ go.mod/go.sum are not tidy"
-            git status --short -- go.mod go.sum
+          if [[ -n "$(git status --porcelain -- '*/go.mod' '*/go.sum' go.work)" ]]; then
+            echo "❌ Go module files are not tidy"
+            git status --short -- '*/go.mod' '*/go.sum' go.work
             exit 1
           fi
 
       - name: Lint
-        run: go vet ./...
+        run: go vet go.lacus.solutions/...
 
       - name: Build
-        run: go build ./...
+        run: go build go.lacus.solutions/...
 
       - name: Run tests
-        run: go test -race ./...
+        run: go test -race go.lacus.solutions/...

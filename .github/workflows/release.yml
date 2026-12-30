@@ -2,9 +2,27 @@ name: Release
 
 on:
   workflow_dispatch: # Allow manual dispatch
+    inputs:
+      package:
+        description: Package module to release
+        required: true
+        type: choice
+        options:
+          - br-utils-commons
+          - cpf-dv
+          - cnpj-dv
+          - cpf-fmt
+          - cnpj-fmt
+          - cpf-gen
+          - cpf-val
+          - cnpj-gen
+          - cnpj-val
+          - cpf-utils
+          - cnpj-utils
+          - br-utils
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ inputs.package }}
   cancel-in-progress: false
 
 permissions:
@@ -24,22 +42,41 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version-file: ${{ inputs.package }}/go.mod
           cache: false
 
       - name: Validate version and tag
         id: version
+        env:
+          PACKAGE: ${{ inputs.package }}
         run: |
           set -euo pipefail
 
-          VERSION="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' internal/version/version.go)"
+          if [[ ! -f "$PACKAGE/go.mod" ]]; then
+            echo "❌ Unknown package '$PACKAGE'"
+            exit 1
+          fi
+
+          MODULE="$(sed -n 's/^module //p' "$PACKAGE/go.mod")"
+
+          if [[ "$MODULE" != "go.lacus.solutions/$PACKAGE" ]]; then
+            echo "❌ Module path '$MODULE' does not match package '$PACKAGE'"
+            exit 1
+          fi
+
+          VERSION="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' "$PACKAGE"/*.go)"
 
           if [[ -z "$VERSION" ]]; then
             echo "❌ Refusing to release an empty version"
             exit 1
           fi
 
-          TAG="v$VERSION"
+          if [[ "$VERSION" == *$'\n'* ]]; then
+            echo "❌ Multiple Version constants found for '$PACKAGE'"
+            exit 1
+          fi
+
+          TAG="$PACKAGE/v$VERSION"
 
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
             echo "❌ Tag '$TAG' already exists"
@@ -59,9 +96,9 @@ jobs:
             exit 1
           fi
 
-          go vet ./...
-          go test -race ./...
-          go build ./...
+          go vet go.lacus.solutions/...
+          go test -race go.lacus.solutions/...
+          go build go.lacus.solutions/...
 
       - name: Create GitHub Release
         env:
