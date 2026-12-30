@@ -1,0 +1,19 @@
+# Build output
+/bin/
+*.exe
+*.test
+*.out
+*.coverprofile
+
+# Local scratch
+.release/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment
+.env*
+!.env.example
